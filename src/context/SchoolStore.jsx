@@ -62,6 +62,22 @@ const lessonToRow = (d) => {
   return r
 }
 
+/** Cabin cleaning stay (Merkur only) — dates only, plus a cleaned flag. */
+const rowToStay = (r) => ({
+  id: r.id, cabin: r.cabin, checkIn: r.check_in, checkOut: r.check_out,
+  cleaned: r.cleaned ?? false, cleanedAt: r.cleaned_at ?? null,
+  createdAt: r.created_at,
+})
+const stayToRow = (d) => {
+  const r = {}
+  if ('cabin' in d) r.cabin = d.cabin
+  if ('checkIn' in d) r.check_in = d.checkIn
+  if ('checkOut' in d) r.check_out = d.checkOut
+  if ('cleaned' in d) r.cleaned = d.cleaned ?? false
+  if ('cleanedAt' in d) r.cleaned_at = d.cleanedAt ?? null
+  return r
+}
+
 const rowToCourse = (r) => ({
   id: r.id, title: r.title, type: r.type, level: r.level, span: r.span,
   startDate: r.start_date, blocks: r.blocks, people: r.people,
@@ -169,6 +185,7 @@ export function SchoolStoreProvider({ children }) {
   const [lessons, setLessons] = useState([])
   const [requests, setRequests] = useState([])
   const [courses, setCourses] = useState([])
+  const [cabinStays, setCabinStays] = useState([])
   const [workLogs, setWorkLogs] = useState([])
   const [payouts, setPayouts] = useState([])
   const [rates, setRates] = useState([])
@@ -185,7 +202,7 @@ export function SchoolStoreProvider({ children }) {
     // No school selected yet (e.g. before login, or a fresh public tab): clear.
     if (!activeSchoolId) {
       setInstructors([]); setAvailability([]); setLessons([]); setCourses([]); setRequests([])
-      setWorkLogs([]); setPayouts([]); setRates([]); setTeachingOverrides([])
+      setCabinStays([]); setWorkLogs([]); setPayouts([]); setRates([]); setTeachingOverrides([])
       setResetThrough(null)
       return
     }
@@ -198,6 +215,7 @@ export function SchoolStoreProvider({ children }) {
     load('instructors', rowToInstructor, setInstructors)
     load('instructor_availability', rowToAvailability, setAvailability)
     load('lessons', rowToLesson, setLessons)
+    load('cabin_stays', rowToStay, setCabinStays)
     load('courses', rowToCourse, setCourses)
     load('requests', rowToRequest, setRequests)
     // work_logs + payouts: admins read all; an instructor reads only own (RLS).
@@ -227,6 +245,7 @@ export function SchoolStoreProvider({ children }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'instructors', filter: flt }, sync(rowToInstructor, setInstructors))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'instructor_availability', filter: flt }, sync(rowToAvailability, setAvailability))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lessons', filter: flt }, sync(rowToLesson, setLessons))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cabin_stays', filter: flt }, sync(rowToStay, setCabinStays))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'courses', filter: flt }, sync(rowToCourse, setCourses))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'requests', filter: flt }, sync(rowToRequest, setRequests))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'work_logs', filter: flt }, sync(rowToWorkLog, setWorkLogs))
@@ -400,6 +419,30 @@ export function SchoolStoreProvider({ children }) {
       removeById(setLessons, id)
       await supabase.from('lessons').delete().eq('id', id)
     }
+
+    /* ---- Cabin cleaning stays (Merkur only) ---- */
+    const addStay = async (data) => {
+      const { data: row } = await supabase
+        .from('cabin_stays')
+        .insert({ ...stayToRow(data), school_id: activeSchoolId })
+        .select().single()
+      if (row) upsertById(setCabinStays, rowToStay(row))
+      return row?.id
+    }
+    const updateStay = async (id, data) => {
+      const existing = cabinStays.find((s) => s.id === id)
+      if (existing) upsertById(setCabinStays, { ...existing, ...data }) // optimistic
+      const { data: row } = await supabase
+        .from('cabin_stays').update(stayToRow(data)).eq('id', id).select().single()
+      if (row) upsertById(setCabinStays, rowToStay(row))
+    }
+    const deleteStay = async (id) => {
+      removeById(setCabinStays, id)
+      await supabase.from('cabin_stays').delete().eq('id', id)
+    }
+    /** Mark a stay cleaned / not-cleaned; stamps cleaned_at when set. */
+    const setStayCleaned = async (id, cleaned) =>
+      updateStay(id, { cleaned, cleanedAt: cleaned ? new Date().toISOString() : null })
 
     const addRequest = async (data) => {
       const { data: row } = await supabase
@@ -939,6 +982,11 @@ export function SchoolStoreProvider({ children }) {
       addLesson,
       updateLesson,
       deleteLesson,
+      cabinStays,
+      addStay,
+      updateStay,
+      deleteStay,
+      setStayCleaned,
       addRequest,
       deleteRequest,
       scheduleRequest,
@@ -956,7 +1004,7 @@ export function SchoolStoreProvider({ children }) {
       courseDays,
       itemsForDate,
     }
-  }, [instructors, availability, lessons, requests, courses, workLogs, payouts, rates, teachingOverrides, resetThrough, activeSchoolId])
+  }, [instructors, availability, lessons, cabinStays, requests, courses, workLogs, payouts, rates, teachingOverrides, resetThrough, activeSchoolId])
 
   return <SchoolContext.Provider value={api}>{children}</SchoolContext.Provider>
 }
