@@ -8,6 +8,7 @@ import RequestsInbox from './components/RequestsInbox'
 import AvailabilityEditor from './components/AvailabilityEditor'
 import LessonModal from './components/LessonModal'
 import CourseModal from './components/CourseModal'
+import CleaningPage from './components/CleaningPage'
 import Legend from './components/Legend'
 import UsersAdmin from './components/UsersAdmin'
 import SchoolsAdmin from './components/SchoolsAdmin'
@@ -24,6 +25,8 @@ const TABS = [
   { id: 'users', label: 'Uživatelé', icon: '👤' },
 ]
 const SCHOOLS_TAB = { id: 'schools', label: 'Školy', icon: '🏫' }
+// Cabin-cleaning planner — Merkur only (chata accommodation).
+const CLEANING_TAB = { id: 'cleaning', label: 'Úklid', icon: '🧹' }
 
 const SECTION_META = {
   calendar: { title: 'Rozvrh', sub: 'Lekce, půjčovné a kurzy' },
@@ -32,6 +35,7 @@ const SECTION_META = {
   timesheets: { title: 'Výkazy', sub: 'Odpracované hodiny instruktorů k proplacení' },
   users: { title: 'Uživatelé', sub: 'Účty a administrátorský přístup' },
   schools: { title: 'Školy', sub: 'Správa lokalit a jejich uživatelů' },
+  cleaning: { title: 'Úklid chatek', sub: 'Obsazenost a úklid ubytování' },
 }
 
 export default function App() {
@@ -58,7 +62,10 @@ export default function App() {
     ? activeSchool.name.charAt(0).toUpperCase() + activeSchool.name.slice(1)
     : 'F4'
 
-  const tabs = isSuperadmin ? [...TABS, SCHOOLS_TAB] : TABS
+  // Merkur is the only school that tracks cabin cleaning.
+  const isMerkur = activeSchool?.slug === 'merkur'
+  const baseTabs = isMerkur ? [...TABS, CLEANING_TAB] : TABS
+  const tabs = isSuperadmin ? [...baseTabs, SCHOOLS_TAB] : baseTabs
   const [view, setView] = useState('day') // 'day' | 'week' | 'month'
   const [date, setDate] = useState(todayStr())
   const [modal, setModal] = useState(null) // { initial, editId?, requestId? }
@@ -243,6 +250,8 @@ export default function App() {
               )}
             </div>
           )}
+
+          {tab === 'cleaning' && isMerkur && <CleaningPage />}
 
           {tab === 'requests' && <RequestsInbox onAssign={openAssign} />}
 
