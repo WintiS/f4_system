@@ -38,7 +38,7 @@ export default function UsersAdmin() {
     if (!activeSchoolId) return setApps([])
     const { data, error } = await supabase
       .from('school_applications')
-      .select('id, user_id, created_at, profiles ( email )')
+      .select('id, user_id, created_at, profiles!school_applications_user_id_fkey ( email )')
       .eq('school_id', activeSchoolId)
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
