@@ -110,6 +110,7 @@ export function ActiveSchoolProvider({ children }) {
         allSchools.find((s) => s.id === activeSchoolId) ??
         null,
       schools,
+      allSchools,
       setActiveSchool,
       reloadSchools,
       resolveSlug,
