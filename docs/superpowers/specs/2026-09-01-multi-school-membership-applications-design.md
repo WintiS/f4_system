@@ -82,11 +82,12 @@ application must be `status = 'pending'`. Then, in one transaction:
 1. `update school_applications set status='approved', decided_by=auth.uid(), decided_at=now() where id=app_id`.
 2. `insert into memberships (user_id, school_id, role) values (…, 'instructor') on conflict (user_id, school_id) do nothing`.
 3. If no `instructors` row exists for `(profile_id=user_id, school_id)`, insert one:
-   `origin='application'`, `status='active'`, `work_from = work_to = current_date`,
+   `origin='application'`, `status='approved'`, `work_from = work_to = current_date`,
    `name` = the applicant's name from any existing `instructors` row for that
    `profile_id` (they may already teach elsewhere), else `profiles.email`.
-   Active (not pending) — the admin's approval is itself the activation, so it is a
-   single click, unlike signup's two-step.
+   `'approved'` (not `'pending'`) — the admin's approval is itself the activation,
+   so it is a single click, unlike signup's two-step. (`'approved'` is the existing
+   convention: `public_read_instructors` and the store's schedulable filter key on it.)
 
 ### `reject_school_application(app_id uuid)`
 
