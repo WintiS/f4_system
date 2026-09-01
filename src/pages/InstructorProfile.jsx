@@ -16,6 +16,7 @@ import DayView from '../components/DayView'
 import WeekView from '../components/WeekView'
 import MonthView from '../components/MonthView'
 import Legend from '../components/Legend'
+import SchoolApply from '../components/SchoolApply'
 
 const inputCls =
   'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-coral-400 focus:outline-none focus:ring-2 focus:ring-coral-100'
@@ -73,6 +74,11 @@ export default function InstructorProfile() {
           onAdd={addWorkLog}
           onDelete={deleteWorkLog}
         />
+        <Card title="Další školy" sub="Požádej o přístup do další školy. Po schválení se objeví v přepínači škol.">
+          <div className="px-4 py-4 sm:px-5">
+            <SchoolApply />
+          </div>
+        </Card>
       </div>
     </Shell>
   )

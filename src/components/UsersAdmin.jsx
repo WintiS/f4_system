@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useActiveSchool } from '../context/ActiveSchool'
+import SchoolApply from './SchoolApply'
 
 /**
  * Admin user management, scoped to the active school. Lists that school's
@@ -46,7 +47,8 @@ export default function UsersAdmin() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="space-y-6">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -103,6 +105,14 @@ export default function UsersAdmin() {
         </tbody>
       </table>
       {error && <p className="px-4 py-3 text-sm text-coral-600">{error}</p>}
+      </div>
+
+      <div>
+        <h3 className="mb-2 text-sm font-semibold text-slate-800">
+          Požádat o přístup do další školy
+        </h3>
+        <SchoolApply />
+      </div>
     </div>
   )
 }
